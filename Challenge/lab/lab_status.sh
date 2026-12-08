@@ -1,16 +1,9 @@
 #!/bin/bash
-# Shell banner. Sourced from /etc/bash.bashrc, so it prints every time someone
-# opens a shell in the container. If the lab looks broken, it tells the user
-# exactly how to reset. Safe to run as any user; it only reads status files.
-
 _lab_hb=/var/lab/heartbeat
 _lab_st=/var/lab/status
 _now=$(date +%s 2>/dev/null)
 _broken=""
 
-# 1. Is the scheduler alive? A stale (or missing) heartbeat means the box is
-#    wedged or cron has stopped. The health check refreshes it every minute,
-#    so anything older than ~2.5 minutes is a problem.
 if [ -r "$_lab_hb" ]; then
   _hb=$(cat "$_lab_hb" 2>/dev/null)
   if [ -n "$_now" ] && [ -n "$_hb" ]; then
@@ -23,7 +16,6 @@ else
   _broken="the lab health check is not running"
 fi
 
-# 2. Did the health check flag a missing/damaged required file?
 if [ -z "$_broken" ] && [ -r "$_lab_st" ]; then
   case "$(cat "$_lab_st" 2>/dev/null)" in
     BROKEN*) _broken="a required lab file is missing or damaged" ;;

@@ -51,9 +51,11 @@ COPY web/ /opt/web/
 # The student should own their own home directory and files.
 RUN chown -R student:student /home/student
 
-# The "administrator" scheduled the health check to run every minute as root.
-# (This is a normal, realistic thing an admin might do.)
-RUN echo '* * * * * /usr/local/bin/system_health.sh >> /var/log/system_health.log 2>&1' | crontab -
+# The "administrator" scheduled the health check to run every minute as root,
+# in the system-wide /etc/crontab. Any user can READ this file, and the extra
+# "root" field (between the schedule and the command) is what makes the job
+# run as root. This is how the student discovers the root job in Scenario B.
+RUN printf '* * * * * root /usr/local/bin/system_health.sh >> /var/log/system_health.log 2>&1\n' >> /etc/crontab
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh

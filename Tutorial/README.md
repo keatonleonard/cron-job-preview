@@ -1,6 +1,6 @@
-# Scheduled Task/Job: Cron — Tutorial
+# Scheduled Task/Job: Cron Tutorial
 
-**ATT&CK Technique:** [T1053.003 — Scheduled Task/Job: Cron](https://attack.mitre.org/techniques/T1053/003/)
+**ATT&CK Technique:** [T1053.003, Scheduled Task/Job: Cron](https://attack.mitre.org/techniques/T1053/003/)
 
 ---
 
@@ -10,14 +10,14 @@ Most operating systems come with built-in features that let you run tasks
 automatically at a preset date and time. On Unix-like systems (such as Linux),
 that feature is called **cron**. Cron reads a schedule file called a
 **crontab**, and runs whatever scripts, programs, or commands are listed there
-at the times you choose — for example every minute, every night at 2 AM, or
+at the times you choose, for example every minute, every night at 2 AM, or
 every time the system starts.
 
 This tutorial is about the attack pattern **Scheduled Task/Job: Cron
 (T1053.003)**: using those same native operating system features to
 automatically run an attacker's own scripts, programs, or commands. It is most
-commonly used to maintain **persistence** — keeping a foothold on a system even
-after a reboot or after a defender tries to clean up — but it can also be used
+commonly used to maintain **persistence**, keeping a foothold on a system even
+after a reboot or after a defender tries to clean up, but it can also be used
 to escalate privileges.
 
 In the hands-on lab, you will take the role of a low-privilege user who has
@@ -49,7 +49,7 @@ A real example of this is the **Rocke** group. A Talos honeypot recorded that
 Rocke exploited vulnerabilities in Apache Struts. After compromising a system,
 they attempted to install cryptocurrency miners. Once installed, persistence
 was established by using cron tasks to regularly re-download the miners if they
-had been deleted — so even when a defender removed the malware, cron brought it
+had been deleted, so even when a defender removed the malware, cron brought it
 right back. Scenario A in this tutorial is a safe re-creation of exactly that
 behavior.
 
@@ -65,7 +65,7 @@ break-in, so it assumes the attacker is already on the system. Specifically:
 - **A Unix-like target running cron.** The subtechnique T1053.003 is
   specifically about the cron utility on Unix-like systems such as Linux.
 - **Permission to create cron jobs.** The user the attacker controls is allowed
-  to add cron jobs — nothing in `/etc/cron.allow` or `/etc/cron.deny` is
+  to add cron jobs; nothing in `/etc/cron.allow` or `/etc/cron.deny` is
   stopping them.
 - **For privilege escalation, a misconfiguration.** There is a script that runs
   as root on a cron schedule but that a regular user is allowed to edit (for
@@ -74,9 +74,9 @@ break-in, so it assumes the attacker is already on the system. Specifically:
 
 **To run this lab, you need:**
 
-- **Docker Desktop** installed and running — [install guide](https://docs.docker.com/get-started/get-docker/).
+- **Docker Desktop** installed and running (see the [install guide](https://docs.docker.com/get-started/get-docker/)).
 - A terminal (PowerShell on Windows, Terminal on macOS/Linux).
-- No Linux experience required — every command is given to you below.
+- No Linux experience required; every command is given to you below.
 
 ---
 
@@ -86,8 +86,9 @@ This lab runs inside a disposable Docker container, so nothing you do can
 affect your real computer. Deleting the container erases everything.
 
 **1. Download the files.** On the class repository page in GitHub, click the
-green **Code** button → **Download ZIP**, then unzip it somewhere easy to find
-(such as your Desktop). You need this attack's `scheduled-task-cron` folder.
+green **Code** button, then **Download ZIP**, then unzip it somewhere easy to
+find (such as your Desktop). You need this attack's `scheduled-task-cron`
+folder.
 
 **2. Open PowerShell in the `Tutorial` folder.** In File Explorer, open
 `scheduled-task-cron\Tutorial`, click the address bar to copy its path, then in
@@ -121,14 +122,14 @@ docker compose exec -u student lab bash
 You now have a shell inside the container. You can keep the browser page and
 this terminal open side by side.
 
-**Check you are the right user** — type `whoami`. It must say `student`. If it
+**Check you are the right user.** Type `whoami`. It must say `student`. If it
 says `root`, you left off `-u student`; type `exit` and run the command above
 again. (As root, the privilege-escalation scenario won't make sense, because
 root can already read everything.)
 
 > **All tutorial commands run _inside_ this container shell**, not in your
 > normal PowerShell/Terminal. If `crontab` or `cat /root/...` gives a "command
-> not found" or Windows-looking error, you're outside the container — re-run
+> not found" or Windows-looking error, you're outside the container, so re-run
 > the `docker compose exec` command above.
 
 **6. Watch cron work (optional, in a second terminal).** This streams the
@@ -138,7 +139,7 @@ shared log so you can see jobs fire in real time:
 docker compose logs -f lab
 ```
 
-**Reset at any time** — this throws the container away and rebuilds it fresh.
+**Reset at any time.** This throws the container away and rebuilds it fresh.
 Run these two commands in PowerShell, one after the other:
 
 ```bash
@@ -154,7 +155,7 @@ docker compose up -d --build
 
 ### Troubleshooting (common beginner slip-ups)
 
-None of these can harm your real computer — the lab is sealed in the
+None of these can harm your real computer; the lab is sealed in the
 container. When in doubt, reset with the command just above.
 
 | Symptom | Cause | Fix |
@@ -171,14 +172,14 @@ container. When in doubt, reset with the command just above.
 
 ## Tutorial
 
-You are logged in as `student`, a normal user with no special privileges —
+You are logged in as `student`, a normal user with no special privileges,
 exactly the foothold an attacker might have after a break-in. Each scenario
 below shows a different way cron turns that foothold into something worse.
 
 > Cron checks the schedule once a minute, so after you add a job you may need
 > to **wait up to 60 seconds** to see it run.
 
-### Scenario 0 — Cron basics (warm-up)
+### Scenario 0: Cron basics (warm-up)
 
 **See your current scheduled jobs** (there are none yet):
 
@@ -189,7 +190,7 @@ crontab -l
 *Expected:* `no crontab for student`.
 
 **What's happening:** `crontab` is each user's personal list of scheduled
-jobs, and `-l` lists it. An empty list is normal — `student` hasn't scheduled
+jobs, and `-l` lists it. An empty list is normal, `student` hasn't scheduled
 anything yet.
 
 **Add a harmless job** that writes the time to the shared log every minute:
@@ -199,7 +200,7 @@ anything yet.
 ```
 
 **What's happening:** That one-liner reads your existing jobs (`crontab -l`),
-tacks on one new line, and pipes the result back in (`| crontab -`) — the safe
+tacks on one new line, and pipes the result back in (`| crontab -`), the safe
 way to *add* a job without erasing the others. The job itself is five time
 fields (minute, hour, day-of-month, month, day-of-week) followed by the command
 to run; `* * * * *` means "every minute."
@@ -212,6 +213,27 @@ tail -f /var/log/cron-lab.log
 
 *Expected:* a new `hello from cron` line appears every minute. Press
 `Ctrl + C` to stop watching.
+
+**One more place cron jobs live.** Your `crontab -l` only shows *your own*
+jobs. There is also a **system-wide** schedule in `/etc/crontab` that every
+user can read, and its lines carry one extra field: the **user** the job runs
+as.
+
+```bash
+cat /etc/crontab
+```
+
+A line there looks like this, with the user slotted between the schedule and
+the command:
+
+```
+*  *  *  *  *   root   /usr/local/bin/some-script.sh
+(five time fields)     (user)  (command)
+```
+
+Reading `/etc/crontab` is how you find jobs that run **as root**, which is
+exactly what you will do in the next scenario.
+
 **Clean up before the next scenario:**
 
 ```bash
@@ -220,12 +242,12 @@ crontab -r
 
 ---
 
-### Scenario A — Persistence (the Rocke technique)
+### Scenario A: Persistence (the Rocke technique)
 
-This mirrors the real-world example in Section “Real-World Example” below:
+This mirrors the real-world example in Section "Real-World Example" below:
 malware that reinstalls itself whenever you delete it.
 
-**1. Look at the “malware” and its watchdog** (both harmless — they only
+**1. Look at the "malware" and its watchdog** (both harmless, they only
 write to a log):
 
 ```bash
@@ -240,7 +262,7 @@ cat /opt/lab/payloads/restore_miner.sh
 
 **What's happening:** The watchdog you just scheduled checks once a minute
 whether the miner exists, and recreates it if it's gone. In other words, the
-**cron job is the real malware** — the miner file is just its disposable
+**cron job is the real malware**, the miner file is just its disposable
 output. This is the trick the Rocke group used.
 
 **3. Wait ~1 minute, then confirm the miner is running:**
@@ -263,8 +285,9 @@ rm -f /tmp/miner.sh
 tail -n 5 /var/log/cron-lab.log
 ```
 
-*Expected:* a `(watchdog) miner was missing - restored it!` line — the miner
+*Expected:* a `(watchdog) miner was missing - restored it!` line, the miner
 is **back**.
+
 **Clean up:**
 
 ```bash
@@ -274,12 +297,12 @@ rm -f /tmp/miner.sh
 
 ---
 
-### Scenario B — Privilege Escalation
+### Scenario B: Privilege Escalation
 
 Here you are still the unprivileged `student`, but you escalate to root by
-abusing a script that **root’s** cron job runs.
+abusing a script that **root's** cron job runs.
 
-**1. Confirm you cannot read root’s secret:**
+**1. Confirm you cannot read root's secret:**
 
 ```bash
 cat /root/secret.txt
@@ -287,7 +310,19 @@ cat /root/secret.txt
 
 *Expected:* `Permission denied`.
 
-**2. Find the weakness** — a root-run script that anyone can edit:
+**2. Find the root job.** Read the system-wide crontab and look for a line
+that runs as `root`:
+
+```bash
+cat /etc/crontab
+```
+
+*Expected:* among the entries, a line like
+`* * * * * root /usr/local/bin/system_health.sh ...`. That `root` field is what
+makes the script run with root's powers, every minute. Note which script it
+runs.
+
+**3. Find the weakness.** Check the permissions of the script that job runs:
 
 ```bash
 ls -l /usr/local/bin/system_health.sh
@@ -296,7 +331,7 @@ ls -l /usr/local/bin/system_health.sh
 *Expected:* permissions `-rwxrwxrwx` (world-writable). Root runs this every
 minute.
 
-**3. Hijack it** — append a command that copies root’s secret to your home:
+**4. Hijack it**, append a command that copies root's secret to your home:
 
 ```bash
 echo 'cp /root/secret.txt /home/student/loot.txt; chmod 644 /home/student/loot.txt' >> /usr/local/bin/system_health.sh
@@ -304,18 +339,19 @@ echo 'cp /root/secret.txt /home/student/loot.txt; chmod 644 /home/student/loot.t
 
 **What's happening:** `system_health.sh` runs as **root** every minute, but
 its `rwxrwxrwx` permissions let *any* user edit it. By appending your own line,
-you've handed root a command to run on your behalf — copying a root-only file
+you've handed root a command to run on your behalf, copying a root-only file
 to a spot you can read. You never needed root's password; you just borrowed
 root's scheduled job.
 
-**4. Wait ~1 minute for root’s cron to run the script, then read your loot:**
+**5. Wait ~1 minute for root's cron to run the script, then read your loot:**
 
 ```bash
 cat /home/student/loot.txt
 ```
 
-*Expected:* the contents of root’s secret file — data you could not read in
+*Expected:* the contents of root's secret file, data you could not read in
 step 1.
+
 **Clean up** (restore the script):
 
 ```bash
@@ -325,18 +361,18 @@ rm -f /home/student/loot.txt
 
 ---
 
-### Scenario C — Exfiltration
+### Scenario C: Exfiltration
 
 A cron job can quietly steal data on a repeating schedule.
 
-**1. Look at the “sensitive” company files:**
+**1. Look at the "sensitive" company files:**
 
 ```bash
 ls -l /home/student/company_data
 ```
 
 **2. Schedule an exfiltration job** that packages the data into the
-attacker’s drop folder every minute. (Note the `\%` — inside a crontab the
+attacker's drop folder every minute. (Note the `\%`: inside a crontab the
 `%` character must be escaped, a classic beginner gotcha.)
 
 ```bash
@@ -344,17 +380,18 @@ attacker’s drop folder every minute. (Note the `\%` — inside a crontab the
 ```
 
 **What's happening:** Every minute the job bundles the sensitive folder into a
-timestamped archive and drops it where the attacker can collect it — automated,
+timestamped archive and drops it where the attacker can collect it: automated,
 repeating theft with nobody logged in. `$(date +\%s)` gives each archive a
 unique name; the `%` is written `\%` because cron treats a bare `%` specially.
 
-**3. Wait ~1–2 minutes, then check the attacker’s drop folder:**
+**3. Wait 1 to 2 minutes, then check the attacker's drop folder:**
 
 ```bash
 ls -l /opt/drop
 ```
 
 *Expected:* one or more `dump-*.tar.gz` archives, piling up over time.
+
 **Clean up:**
 
 ```bash
@@ -364,7 +401,7 @@ rm -f /opt/drop/*.tar.gz
 
 ---
 
-### Optional Finale — “Chaos” (do this LAST)
+### Optional Finale: "Chaos" (do this LAST)
 
 > ⚠️ **Only run this after you have finished everything above.** It
 > deliberately trashes the lab to show how destructive and stubborn a
@@ -375,14 +412,15 @@ rm -f /opt/drop/*.tar.gz
 /opt/lab/chaos.sh
 ```
 
-Then **try to clean up** — delete the files, run `crontab -r`, open a new
+Then **try to clean up**: delete the files, run `crontab -r`, open a new
 terminal. Everything keeps coming back, because the job reinstalls itself.
 
 **What's happening:** `chaos.sh` re-adds itself to cron on every run, rewrites
 your shell, and wipes the lab's files. Because the job keeps reinstalling
-itself, deleting the files — or even the job — doesn't stick. That is exactly
+itself, deleting the files, or even the job, doesn't stick. That is exactly
 how a persistent attacker outlasts your cleanup.
-**Reset the lab to normal** — run these two commands in PowerShell, one after
+
+**Reset the lab to normal.** Run these two commands in PowerShell, one after
 the other:
 
 ```bash
@@ -412,18 +450,18 @@ Scenario A above is a safe re-creation of this exact behavior.
 
 | | |
 |---|---|
-| **Technique** | [T1053.003 — Scheduled Task/Job: Cron](https://attack.mitre.org/techniques/T1053/003/) |
-| **Parent technique** | [T1053 — Scheduled Task/Job](https://attack.mitre.org/techniques/T1053/) |
+| **Technique** | [T1053.003, Scheduled Task/Job: Cron](https://attack.mitre.org/techniques/T1053/003/) |
+| **Parent technique** | [T1053, Scheduled Task/Job](https://attack.mitre.org/techniques/T1053/) |
 | **Primary tactic** | Persistence (TA0003) |
 | **Also used for** | Privilege Escalation (TA0004), Execution (TA0002) |
 
 **Related techniques:**
 
-- **Sibling sub-techniques** of T1053 — At (.002), Scheduled Task (.005),
+- **Sibling sub-techniques** of T1053: At (.002), Scheduled Task (.005),
   Systemd Timer (.006), Container Orchestration Job (.007). Same idea on other
   systems/utilities; `.003` is specifically the Unix `cron` utility.
-- [T1037.004 — Boot or Logon Initialization Scripts: RC Scripts](https://attack.mitre.org/techniques/T1037/004/)
-- [T1546.004 — Event Triggered Execution: Unix Shell Configuration Modification](https://attack.mitre.org/techniques/T1546/004/)
+- [T1037.004, Boot or Logon Initialization Scripts: RC Scripts](https://attack.mitre.org/techniques/T1037/004/)
+- [T1546.004, Event Triggered Execution: Unix Shell Configuration Modification](https://attack.mitre.org/techniques/T1546/004/)
 
 ---
 
@@ -432,9 +470,9 @@ Scenario A above is a safe re-creation of this exact behavior.
 > _Maps to MITRE M1047 (Audit) and DET0290; see References._
 
 - Review changes to the cron schedule and check cron logs in `/var/log`.
-- Alert on new or modified crontab entries — especially by unusual users or
+- Alert on new or modified crontab entries, especially by unusual users or
   processes, or jobs that run hidden or renamed scripts.
-- Use the **“Spot the malicious entry”** tool on the interactive page to
+- Use the **"Spot the malicious entry"** tool on the interactive page to
   practice recognizing the tells: raw IP addresses, downloads piped into a
   shell, hidden paths like `/tmp/.hidden`, and silenced errors.
 
@@ -446,8 +484,8 @@ Scenario A above is a safe re-creation of this exact behavior.
 
 - **Preventive:** Limit who can create cron jobs using `/etc/cron.allow` and
   `/etc/cron.deny` (MITRE **M1018**, User Account Management). Apply least
-  privilege so cron jobs don’t run as root unnecessarily, and so root’s scripts
-  can’t be edited by regular users. *(Scenario B happened only because a
+  privilege so cron jobs don't run as root unnecessarily, and so root's scripts
+  can't be edited by regular users. *(Scenario B happened only because a
   root-run script was world-writable.)*
 - **Detective:** Review changes to the cron schedule and check cron logs in
   `/var/log` (MITRE **M1047**, Audit). Alert on new or modified crontab entries
@@ -463,7 +501,7 @@ Scenario A above is a safe re-creation of this exact behavior.
 - Cron is a built-in, trusted scheduling tool. Attackers abuse it precisely
   because it blends in with normal system activity.
 - Cron is most often used for **persistence**. Deleting the attacker's payload
-  is not enough — if the cron job is still there, the payload comes right back,
+  is not enough: if the cron job is still there, the payload comes right back,
   as the Rocke group's miners did. To really remove it, you have to find and
   delete the cron job itself.
 - Cron can also be used to **escalate privileges**. A script that runs as root
@@ -481,28 +519,28 @@ Scenario A above is a safe re-creation of this exact behavior.
 
 Places to learn more about cron and scheduled tasks themselves:
 
-- **[crontab.guru](https://crontab.guru/)** — an interactive cron-schedule
+- **[crontab.guru](https://crontab.guru/)**, an interactive cron-schedule
   decoder. Type a schedule like `*/5 * * * *` and it tells you in plain English
   when it runs. Great companion to Scenario 0.
-- **[Ubuntu CronHowto](https://help.ubuntu.com/community/CronHowto)** — a
+- **[Ubuntu CronHowto](https://help.ubuntu.com/community/CronHowto)**, a
   practical community guide to creating and managing cron jobs.
-- **[crontab(5) man page](https://man7.org/linux/man-pages/man5/crontab.5.html)**
-  — the official reference for the crontab file format and its five time fields.
+- **[crontab(5) man page](https://man7.org/linux/man-pages/man5/crontab.5.html)**,
+  the official reference for the crontab file format and its five time fields.
 
 ---
 
 ## References
 
-1. **MITRE ATT&CK — T1053.003 (Cron).** Official technique documentation and
+1. **MITRE ATT&CK, T1053.003 (Cron).** Official technique documentation and
    summary. <https://attack.mitre.org/techniques/T1053/003/>
-2. **Cisco Talos — “Rocke: The Champion of Monero Miners.”** Real-world report
+2. **Cisco Talos, "Rocke: The Champion of Monero Miners."** Real-world report
    of cron-based persistence for crypto-mining malware.
    <https://blog.talosintelligence.com/rocke-champion-of-monero-miners/>
-3. **Splunk Research — Scheduled Tasks.** Detection methods and the importance
+3. **Splunk Research, Scheduled Tasks.** Detection methods and the importance
    of scheduled tasks. <https://research.splunk.com/stories/scheduled_tasks/>
-4. **Security Scientist — Cron (T1053.003).** Beginner-friendly explanation of
+4. **Security Scientist, Cron (T1053.003).** Beginner-friendly explanation of
    the technique. <https://www.securityscientist.net/blog/cron-t1053-003/>
-5. **Ontolocy — ATT&CK technique view.** Detection, control validation, and
+5. **Ontolocy, ATT&CK technique view.** Detection, control validation, and
    mitigation links with an overview.
    <https://explore.ontolocy.com/mitre-attack/techniques/attack-pattern--2acf44aa-542f-4366-b4eb-55ef5747759c/>
 
