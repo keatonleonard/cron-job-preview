@@ -1,4 +1,4 @@
-# Cron CTF: "Scheduled for Success"
+# Cron CTF: "The Root of the Issue"
 
 **ATT&CK Technique:** [T1053.003 - Scheduled Task/Job: Cron](https://attack.mitre.org/techniques/T1053/003/)
 **Tactic:** Privilege Escalation (TA0004) · **Flag format:** `CYBER266{...}`
@@ -6,30 +6,9 @@
 
 ---
 
-## The Scenario
+## The Challenge
 
-You've landed a foothold on a company's Linux server as **`analyst`**, an
-ordinary, low-privilege user. Somewhere on this box, the administrator left a
-file that only **root** is allowed to read, and that file contains the flag.
-
-Your account can't read it. But you don't always have to *be* root to get root
-to do something for you. On a Unix system, **cron** (the built-in task
-scheduler) quietly runs jobs on a timer, and some of those jobs run as root.
-The administrator has a routine "report" job that runs as root every minute.
-If you can change what that job does, you can make root reveal its secret.
-
-> This is the exact idea behind **T1053.003**: abusing scheduled tasks. Here
-> you'll use it to go from a normal user to reading a root-only file.
-
----
-
-## Your Objective
-
-Read the root-only flag file and submit the flag.
-
-```
-CYBER266{...}
-```
+You've landed a foothold on a company's Linux server as **`analyst`**, a low-privilege user. Can you escalate privileges to find the flag?
 
 ---
 
@@ -53,8 +32,8 @@ cd "C:\path\to\Scheduled-Task-Cron\Challenge"
 docker compose up -d --build
 ```
 
-The first build takes a minute or two. Each student's build generates its own
-flag, so the flag is **not** written anywhere in these files.
+The first build takes a minute or two. The flag is assembled at build time and
+lives only inside the running container, not in plaintext in these files.
 
 **3. Get a shell on the box as `analyst`:**
 
@@ -73,8 +52,7 @@ whoami
 > or a Windows-looking error, you're outside the container, so re-run the
 > `docker compose exec` command above.
 
-**Reset at any time** (throws the box away and rebuilds it fresh; this also
-generates a brand-new flag):
+**Reset at any time** (throws the box away and rebuilds it fresh):
 
 ```bash
 docker compose down
@@ -113,56 +91,6 @@ loses nothing but your own experiments.
   password; the intended path does not rely on that kind of secret.
 - **Cron runs on a timer.** After you make a change, you may need to **wait up
   to 60 seconds** for the scheduler to act, then check again.
-
----
-
-## Hints
-
-Try the hints in order, and only if you're stuck. The goal is to *understand*
-how a scheduled task becomes a privilege-escalation tool, not just to reach the
-flag.
-
-<details>
-<summary>Click to reveal Hint 1 (where cron jobs live, and how to read them)</summary>
-
-The system-wide cron schedule lives in `/etc/crontab`, and it is readable by
-**every** user. Each line is five time fields, then the **user** the job runs
-as, then the command:
-
-```
-*  *  *  *  *   user   command-to-run
-|  |  |  |  |
-|  |  |  |  +--- day of week   (0-6)
-|  |  |  +------ month          (1-12)
-|  |  +--------- day of month   (1-31)
-|  +------------ hour           (0-23)
-+--------------- minute         (0-59)
-```
-
-Five `*`s means "every minute." Read `/etc/crontab` and look for a job that
-runs **as root**. Note which script it runs and where it sends its output.
-
-</details>
-
-<details>
-<summary>Click to reveal Hint 2 (the way in)</summary>
-
-You found a job that runs a script **as root** every minute. You can't edit
-root's crontab, but you *can* look at the script that job runs. Check its
-permissions with `ls -l`.
-
-If that script is writable by you, open it in `nano` and add a line that prints
-the secret:
-
-```bash
-cat /root/flag.txt
-```
-
-Save and exit, then wait up to a minute. Root will run the script (now with
-your line in it) and send the output to the job's log, which you *can* read.
-You never needed to be root; you made root's own job reveal the flag.
-
-</details>
 
 ---
 

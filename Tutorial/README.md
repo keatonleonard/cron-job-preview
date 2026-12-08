@@ -543,5 +543,3 @@ Places to learn more about cron and scheduled tasks themselves:
 5. **Ontolocy, ATT&CK technique view.** Detection, control validation, and
    mitigation links with an overview.
    <https://explore.ontolocy.com/mitre-attack/techniques/attack-pattern--2acf44aa-542f-4366-b4eb-55ef5747759c/>
-
-<!-- Add any new sources you cite in your own prose above. -->
